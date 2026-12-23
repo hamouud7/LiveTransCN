@@ -13,7 +13,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         let settings = SharedStore.shared.loadSettings()
         SharedStore.shared.clearLiveSegments()
 
-        let client = LiveStreamClient()
+        let client = LiveStreamClient(settings: settings)
         let converter = PCMConverter(targetSampleRate: client.requiredSampleRate, chunkDurationMs: 100)
 
         self.streamClient = client

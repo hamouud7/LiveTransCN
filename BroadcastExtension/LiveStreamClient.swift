@@ -31,11 +31,21 @@ final class LiveStreamClient: NSObject, URLSessionWebSocketDelegate {
     private var pendingChunks = 0
     private let maxPendingChunks = 12
 
+    static func requiredSampleRate(for mode: LiveProviderMode) -> Double {
+        mode == .openAIRealtime ? 24_000 : 16_000
+    }
+
     var requiredSampleRate: Double {
-        settings.providerMode == .openAIRealtime ? 24_000 : 16_000
+        Self.requiredSampleRate(for: settings.providerMode)
+    }
+
+    init(settings: AppSettings = .default) {
+        self.settings = settings
+        super.init()
     }
 
     func start(settings: AppSettings) {
+        self.settings = settings
         queue.async {
             self.settings = settings
             self.isRunning = true

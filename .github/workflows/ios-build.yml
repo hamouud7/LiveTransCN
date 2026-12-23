@@ -7,7 +7,11 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout repository
@@ -43,5 +47,5 @@ jobs:
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LiveTransCN-unsigned-ipa
+          name: LiveTransCN-unsigned-ipa-${{ matrix.os }}
           path: LiveTransCN-unsigned.ipa
