@@ -1,0 +1,47 @@
+name: Build iOS IPA (Unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release app
+        run: |
+          xcodebuild \
+            -project LiveTransCN.xcodeproj \
+            -scheme LiveTransCN \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package IPA for Sideloadly / AltStore / TrollStore
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/LiveTransCN.app Payload/
+          ls -la Payload/LiveTransCN.app/PlugIns/
+          test -d Payload/LiveTransCN.app/PlugIns/BroadcastExtension.appex
+          zip -r LiveTransCN-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveTransCN-unsigned-ipa
+          path: LiveTransCN-unsigned.ipa

@@ -1,0 +1,75 @@
+name: LiveTransCN
+options:
+  bundleIdPrefix: com.livetranscn
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.4"
+  developmentLanguage: ar
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_BITCODE: NO
+    INFOPLIST_KEY_CFBundleDisplayName: "ترجملي لايف"
+
+targets:
+  LiveTransCN:
+    type: application
+    platform: iOS
+    sources:
+      - path: LiveTransCN
+      - path: Shared
+    info:
+      path: LiveTransCN/Info.plist
+    entitlements:
+      path: LiveTransCN/LiveTransCN.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livetranscn.app
+        PRODUCT_NAME: LiveTransCN
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+    dependencies:
+      - target: BroadcastExtension
+        embed: true
+    frameworks:
+      - sdk: SwiftUI.framework
+      - sdk: AVFoundation.framework
+      - sdk: AVKit.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: ReplayKit.framework
+      - sdk: Security.framework
+      - sdk: UIKit.framework
+
+  BroadcastExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: BroadcastExtension
+      - path: Shared
+    info:
+      path: BroadcastExtension/Info.plist
+    entitlements:
+      path: BroadcastExtension/BroadcastExtension.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livetranscn.app.BroadcastExtension
+        PRODUCT_NAME: BroadcastExtension
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    frameworks:
+      - sdk: ReplayKit.framework
+      - sdk: CoreMedia.framework
+      - sdk: AudioToolbox.framework
+      - sdk: Security.framework
+      - sdk: Foundation.framework
