@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        os: [macos-latest, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -18,31 +18,44 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate
 
       - name: Build unsigned Release app
         run: |
-          xcodebuild \
+          set -euo pipefail
+          if ! xcodebuild \
             -project LiveTransCN.xcodeproj \
             -scheme LiveTransCN \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            clean build
+            clean build > build.log 2>&1; then
+            echo "=== XCODEBUILD ERRORS ==="
+            grep -E "error:|fatal error:|BUILD FAILED" build.log | tail -n 80 || tail -n 80 build.log
+            exit 1
+          fi
+          tail -n 10 build.log
 
       - name: Package IPA for Sideloadly / AltStore / TrollStore
         run: |
+          set -euo pipefail
+          rm -rf Payload LiveTransCN-unsigned.ipa
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/LiveTransCN.app Payload/
           ls -la Payload/LiveTransCN.app/PlugIns/
           test -d Payload/LiveTransCN.app/PlugIns/BroadcastExtension.appex
-          zip -r LiveTransCN-unsigned.ipa Payload
+          zip -r -y LiveTransCN-unsigned.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4

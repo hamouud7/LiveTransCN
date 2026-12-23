@@ -1,6 +1,8 @@
 import Foundation
+import Combine
 import AVKit
 import AVFoundation
+import CoreMedia
 import UIKit
 
 /// Controls the floating Picture-in-Picture (PiP) subtitle window so Egyptian Arabic
@@ -116,10 +118,17 @@ final class PiPSubtitleController: NSObject, ObservableObject {
             return
         }
 
-        if displayLayer.status == .failed {
-            displayLayer.flush()
+        if #available(iOS 17.0, *) {
+            if displayLayer.sampleBufferRenderer.status == .failed {
+                displayLayer.sampleBufferRenderer.flush()
+            }
+            displayLayer.sampleBufferRenderer.enqueue(sampleBuffer)
+        } else {
+            if displayLayer.status == .failed {
+                displayLayer.flush()
+            }
+            displayLayer.enqueue(sampleBuffer)
         }
-        displayLayer.enqueue(sampleBuffer)
         pipController?.invalidatePlaybackState()
     }
 
