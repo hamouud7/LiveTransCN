@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import CoreGraphics
 import CoreMedia
 import CoreVideo
 
@@ -72,7 +73,7 @@ final class SubtitleFrameRenderer {
 
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: true) as? [NSMutableDictionary],
            let dict = attachments.first {
-            dict[kCMSampleAttachmentKey_DisplayImmediately] = kCFBooleanTrue
+            dict[kCMSampleAttachmentKey_DisplayImmediately as NSString] = true
         }
         return buffer
     }
@@ -160,7 +161,7 @@ final class SubtitleFrameRenderer {
             .foregroundColor: UIColor(white: 0.82, alpha: 0.95),
             .paragraphStyle: badgeParagraph
         ]
-        badgeTitle.draw(
+        (badgeTitle as NSString).draw(
             in: CGRect(x: 32, y: 18, width: width - 90, height: 34),
             withAttributes: badgeAttrs
         )
@@ -177,7 +178,7 @@ final class SubtitleFrameRenderer {
                 .foregroundColor: UIColor(red: 0.62, green: 0.78, blue: 0.96, alpha: 0.92),
                 .paragraphStyle: cnParagraph
             ]
-            cn.draw(
+            (cn as NSString).draw(
                 in: CGRect(x: 36, y: 58, width: width - 72, height: 38),
                 withAttributes: cnAttrs
             )

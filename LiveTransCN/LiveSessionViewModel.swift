@@ -20,7 +20,6 @@ final class LiveSessionViewModel: ObservableObject {
     private let store = SharedStore.shared
     private var demoTask: Task<Void, Never>?
     private var activeSessionStart: Date?
-    private var observerRegistered = false
 
     init() {
         self.settings = store.loadSettings()
@@ -34,12 +33,10 @@ final class LiveSessionViewModel: ObservableObject {
 
     deinit {
         demoTask?.cancel()
-        if observerRegistered {
-            CFNotificationCenterRemoveEveryObserver(
-                CFNotificationCenterGetDarwinNotifyCenter(),
-                Unmanaged.passUnretained(self).toOpaque()
-            )
-        }
+        CFNotificationCenterRemoveEveryObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque()
+        )
     }
 
     // MARK: - Computed Properties
@@ -291,6 +288,5 @@ final class LiveSessionViewModel: ObservableObject {
                 .deliverImmediately
             )
         }
-        observerRegistered = true
     }
 }

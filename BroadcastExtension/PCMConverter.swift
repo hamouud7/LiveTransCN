@@ -63,10 +63,13 @@ final class PCMConverter {
         guard numFrames > 0 else { return [] }
 
         // Extract AudioBufferList safely without retaining sample buffer memory.
-        var audioBufferListSize = MemoryLayout<AudioBufferList>.size + max(0, channels - 1) * MemoryLayout<AudioBuffer>.size
+        // Note: Use separate variables for `bufferListSize` and `bufferListSizeNeededOut`
+        // to satisfy Swift's exclusive access rules (SE-0176).
+        let allocatedSize = MemoryLayout<AudioBufferList>.size + max(0, channels - 1) * MemoryLayout<AudioBuffer>.size
+        var sizeNeeded = 0
         let rawListPtr = UnsafeMutableRawPointer.allocate(
-            byteCount: audioBufferListSize,
-            alignment: MemoryLayout<AudioBufferList>.alignment
+            byteCount: allocatedSize,
+            alignment: max(16, MemoryLayout<AudioBufferList>.alignment)
         )
         defer { rawListPtr.deallocate() }
         let audioBufferList = rawListPtr.assumingMemoryBound(to: AudioBufferList.self)
@@ -74,9 +77,9 @@ final class PCMConverter {
         var blockBuffer: CMBlockBuffer?
         let status = CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
             sampleBuffer,
-            bufferListSizeNeededOut: &audioBufferListSize,
+            bufferListSizeNeededOut: &sizeNeeded,
             bufferListOut: audioBufferList,
-            bufferListSize: audioBufferListSize,
+            bufferListSize: allocatedSize,
             blockBufferAllocator: kCFAllocatorDefault,
             blockBufferMemoryAllocator: kCFAllocatorDefault,
             flags: kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment,
@@ -97,13 +100,17 @@ final class PCMConverter {
                 guard let dataPtr = buffers[ch].mData else { continue }
                 if isFloat && bitsPerChannel == 32 {
                     let samples = dataPtr.assumingMemoryBound(to: UInt32.self)
-                    for i in 0..<numFrames {
+                    let totalSamples = Int(buffers[ch].mDataByteSize) / 4
+                    let count = min(numFrames, totalSamples)
+                    for i in 0..<count {
                         let bits = isBigEndian ? UInt32(bigEndian: samples[i]) : UInt32(littleEndian: samples[i])
                         mono[i] += Float(bitPattern: bits) * invChannels
                     }
                 } else if bitsPerChannel == 16 {
                     let samples = dataPtr.assumingMemoryBound(to: Int16.self)
-                    for i in 0..<numFrames {
+                    let totalSamples = Int(buffers[ch].mDataByteSize) / 2
+                    let count = min(numFrames, totalSamples)
+                    for i in 0..<count {
                         let raw = isBigEndian ? Int16(bigEndian: samples[i]) : Int16(littleEndian: samples[i])
                         mono[i] += (Float(raw) / 32768.0) * invChannels
                     }
